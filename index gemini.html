@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Calibre de Cable - Code Electrique du Quebec</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bleu:    #0d3b6e;
+      --bleu2:   #1a5fa8;
+      --accent:  #e8a020;
+      --vert:    #1a7a4a;
+      --rouge:   #c0392b;
+      --gris1:   #f4f6f9;
+      --gris2:   #e8ecf1;
+      --gris3:   #bdc5d1;
+      --texte:   #1e2535;
+      --blanc:   #ffffff;
+      --ombre:   0 2px 12px rgba(0,0,0,.10);
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--gris1);
+      color: var(--texte);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--bleu) 0%, var(--bleu2) 100%);
+      color: var(--blanc);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: var(--ombre);
+    }
+    .header-icon {
+      width: 56px; height: 56px;
+      background: var(--accent);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; flex-shrink: 0;
+    }
+    header h1 { font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
+    header p  { font-size: .85rem; opacity: .8; margin-top: 4px; }
+
+    /* ── LAYOUT ── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--gris2);
+      padding: 5px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-size: .9rem;
+      font-weight: 600;
+      color: #555;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      background: var(--blanc);
+      color: var(--bleu);
+      box-shadow: var(--ombre);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── IMPRESSION PDF ── */
+    @page {
+      size: letter portrait;
+      margin: 12mm 14mm;
+    }
+    @page {
+      size: letter portrait;
+      margin: 12mm 14mm;
+    }
+    @media print {
+      body { background: #fff; font-size: 9pt; }
+
+      /* Elements a masquer */
+      header, footer, .tabs, .info-banner, #filterConnecteur,
+      button, .btn-calc, .btn-reset, .no-print { display: none !important; }
+
+      main { max-width: 100%; padding: 0; margin: 0; }
+      .tab-content { display: none !important; }
+      .tab-content.print-active { display: block !important; }
+
+      /* Cartes */
+      .card { box-shadow: none; border: 1px solid #ccc; padding: 10px 12px;
+              margin-bottom: 12px; page-break-inside: avoid; }
+      .card-title { font-size: 11pt; }
+      .section-label { font-size: 9pt; margin-top: 12px; }
+
+      /* Tableaux */
+      table { font-size: 7.5pt; width: 100%; border-collapse: collapse; table-layout: fixed; }
+      th { background: #0d3b6e !important; color: #fff !important; padding: 4px 5px;
+           font-size: 7pt; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+           border: 1px solid #0a2e58; }
+      td { border: 1px solid #bbb; padding: 3px 5px; word-break: break-word; }
+      tr { page-break-inside: avoid; }
+      thead { display: table-header-group; } /* repeter l'en-tete sur chaque page */
+
+      /* Inputs dans cellules */
+      .td-input { border: none; background: transparent; font-size: 7.5pt;
+                  width: auto; text-align: inherit; }
+      .total-cell { font-weight: 700; color: #1a7a4a !important;
+                    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+      /* En-tete et date */
+      .print-header { display: block !important; text-align: center; font-size: 12pt;
+                      font-weight: 700; margin-bottom: 4px; color: #0d3b6e; }
+      .print-date   { display: block !important; text-align: center; font-size: 8pt;
+                      color: #666; margin-bottom: 14px; }
+
+      /* Recapitulatif taxes — toujours sur une seule page, en bas */
+      .tax-recap-print {
+        display: block !important;
+        border: 2px solid #0d3b6e;
+        border-radius: 6px;
+        padding: 12px 16px;
+        margin-top: 20px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        page-break-before: auto;
+      }
+      .tax-recap-print table { border: none; width: 280px; margin-left: auto; }
+      .tax-recap-print td { border: none; padding: 4px 8px; font-size: 9pt; }
+      .tax-recap-print tr:last-child td {
+        font-weight: 700; font-size: 10pt;
+        border-top: 1.5px solid #0d3b6e; padding-top: 6px;
+      }
+    }
+    .print-header { display: none; }
+    .print-date   { display: none; }
+    .tax-recap-print { display: none; }
+
+    /* ── INPUTS DANS TABLEAU CONNECTEUR ── */
+    .td-input {
+      padding: 4px 6px;
+      border: 1.5px solid var(--gris3);
+      border-radius: 5px;
+      font-size: .82rem;
+      background: var(--gris1);
+      width: 90px;
+      text-align: right;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .td-input:focus { border-color: var(--bleu2); background: var(--blanc); }
+    .td-input.qty  { width: 60px; text-align: center; }
+    th.col-prix, td.col-prix { text-align: center; }
+    th.col-qty,  td.col-qty  { text-align: center; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--blanc);
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: var(--ombre);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--bleu);
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--gris2);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title span { font-size: 1.2rem; }
+
+    /* ── FORM GRID ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: .82rem; font-weight: 600; color: #444; letter-spacing: .02em; }
+    .form-group select,
+    .form-group input {
+      padding: 9px 12px;
+      border: 1.5px solid var(--gris3);
+      border-radius: 7px;
+      font-size: .92rem;
+      background: var(--gris1);
+      transition: border-color .2s;
+      outline: none;
+    }
+    .form-group select:focus,
+    .form-group input:focus { border-color: var(--bleu2); background: var(--blanc); }
+
+    .btn-calc {
+      margin-top: 20px;
+      padding: 12px 32px;
+      background: linear-gradient(135deg, var(--bleu) 0%, var(--bleu2) 100%);
+      color: var(--blanc);
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      box-shadow: 0 3px 10px rgba(13,59,110,.3);
+    }
+    .btn-calc:hover  { opacity: .9; }
+    .btn-calc:active { transform: scale(.98); }
+    .btn-reset {
+      margin-top: 20px;
+      margin-left: 10px;
+      padding: 12px 20px;
+      background: var(--gris2);
+      color: #555;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── RESULTS ── */
+    #resultSection { display: none; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .result-box {
+      background: var(--gris1);
+      border-radius: 10px;
+      padding: 16px 18px;
+      border-left: 4px solid var(--bleu2);
+    }
+    .result-box.ok    { border-left-color: var(--vert); }
+    .result-box.warn  { border-left-color: var(--accent); }
+    .result-box.error { border-left-color: var(--rouge); }
+    .result-box .label  { font-size: .78rem; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: .04em; }
+    .result-box .value  { font-size: 1.55rem; font-weight: 800; color: var(--bleu); margin: 4px 0 2px; }
+    .result-box .sub    { font-size: .8rem; color: #777; }
+    .result-box.ok    .value { color: var(--vert); }
+    .result-box.warn  .value { color: #b07000; }
+    .result-box.error .value { color: var(--rouge); }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 700;
+      margin: 2px 3px;
+    }
+    .badge-green  { background: #d4edda; color: #1a7a4a; }
+    .badge-yellow { background: #fff3cd; color: #856404; }
+    .badge-red    { background: #f8d7da; color: #721c24; }
+    .badge-blue   { background: #d1ecf1; color: #0c5460; }
+
+    .notes-box {
+      background: #fffbe6;
+      border: 1.5px solid #f0c040;
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: .87rem;
+      line-height: 1.6;
+    }
+    .notes-box ul { padding-left: 18px; margin-top: 6px; }
+    .notes-box li { margin-bottom: 4px; }
+
+    /* ── REFERENCE TABLES ── */
+    .table-wrapper { overflow-x: auto; border-radius: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+    }
+    thead tr { background: var(--bleu); color: var(--blanc); }
+    thead th { padding: 10px 12px; text-align: center; font-weight: 600; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: var(--gris1); }
+    tbody tr:hover           { background: #e0eaf5; }
+    tbody td { padding: 8px 12px; text-align: center; border-bottom: 1px solid var(--gris2); }
+    tbody td:first-child { font-weight: 700; text-align: left; }
+
+    .highlight-row { background: #fff8dc !important; font-weight: 700; }
+    .highlight-row td { color: #7a5c00; }
+
+    /* Correction factor tables */
+    .corr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 700px) {
+      .corr-grid { grid-template-columns: 1fr; }
+      .form-grid  { grid-template-columns: 1fr; }
+    }
+
+    /* Separateur de section */
+    .section-label {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--bleu2);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin: 18px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--gris3);
+    }
+
+    /* ── INPUT AVEC UNITE ── */
+    .input-with-unit {
+      display: flex;
+      gap: 0;
+      border: 1.5px solid var(--gris3);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--gris1);
+      transition: border-color .2s;
+    }
+    .input-with-unit:focus-within { border-color: var(--bleu2); background: var(--blanc); }
+    .input-with-unit input {
+      flex: 1;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      min-width: 0;
+    }
+    .input-with-unit input:focus { background: transparent !important; }
+    .unite-toggle {
+      display: flex;
+      flex-direction: column;
+      border-left: 1.5px solid var(--gris3);
+      flex-shrink: 0;
+    }
+    .unite-btn {
+      flex: 1;
+      padding: 0 10px;
+      border: none;
+      background: transparent;
+      font-size: .75rem;
+      font-weight: 700;
+      color: #888;
+      cursor: pointer;
+      line-height: 1;
+      transition: background .15s, color .15s;
+    }
+    .unite-btn.active {
+      background: var(--bleu2);
+      color: var(--blanc);
+    }
+    .unite-btn:first-child { border-bottom: 1px solid var(--gris3); }
+    .longueur-converti {
+      font-size: .78rem;
+      color: var(--bleu2);
+      margin-top: 3px;
+      min-height: 1.1em;
+    }
+
+    .info-banner {
+      background: #e8f4fd;
+      border: 1.5px solid #bee3f8;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: .86rem;
+      color: #1a5fa8;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      font-size: .78rem;
+      color: #888;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">&#9889;</div>
+  <div>
+    <h1>Calibre de Cable - Code Electrique du Quebec</h1>
+    <p>Calcul de calibre selon le Code de construction du Quebec, Chapitre V - Electricite (CCQ-V / Code canadien de l'electricite)</p>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('calcul')">Calculateur</button>
+    <button class="tab-btn" onclick="showTab('ampacite')">Tables d'ampacite</button>
+    <button class="tab-btn" onclick="showTab('correction')">Facteurs de correction</button>
+    <button class="tab-btn" onclick="showTab('chute')">Chute de tension</button>
+    <button class="tab-btn" onclick="showTab('info')">Reference CEQ</button>
+    <button class="tab-btn" onclick="showTab('connecteur')">Connecteur</button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB: CALCULATEUR                                             -->
+  <!-- ============================================================ -->
+  <div id="tab-calcul" class="tab-content active">
+
+    <div class="card">
+      <div class="card-title"><span>&#9881;</span> Parametres du circuit</div>
+
+      <div class="section-label">Charge et protection</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Courant de charge (A)</label>
+          <input type="number" id="courant" value="20" min="1" max="3000" step="0.1" />
+        </div>
+        <div class="form-group">
+          <label>Tension du circuit</label>
+          <select id="tension">
+            <option value="120">120 V (monophase)</option>
+            <option value="240" selected>240 V (monophase)</option>
+            <option value="208">208 V (triphase)</option>
+            <option value="347">347 V (triphase)</option>
+            <option value="600">600 V (triphase)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Systeme</label>
+          <select id="systeme">
+            <option value="mono">Monophase (1Ø)</option>
+            <option value="tri">Triphase (3Ø)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type de charge (facteur)</label>
+          <select id="typeCharge" onchange="toggleChargeCustom()">
+            <option value="1.00" selected>x1.00 &mdash; Non continue (&lt;3h)</option>
+            <option value="1.10">x1.10 &mdash; Semi-continue / intermittente</option>
+            <option value="1.15">x1.15 &mdash; Facteur de service moteur (SF 1.15)</option>
+            <option value="1.25">x1.25 &mdash; Continue (&ge;3h) &mdash; Art. 8-104 CCE</option>
+            <option value="1.40">x1.40 &mdash; Charge prolongee / speciale</option>
+            <option value="custom">Personnalise...</option>
+          </select>
+        </div>
+        <div class="form-group" id="chargeCustomGroup" style="display:none;">
+          <label>Facteur personnalise (1.00 &ndash; 2.00)</label>
+          <input type="number" id="chargeCustom" value="1.25" min="1.00" max="2.00" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label>Facteur de puissance (cos &phi;)</label>
+          <select id="fpSelect" onchange="toggleFpCustom()">
+            <option value="1.00">1.00 &mdash; Charge resistive (chauffage, incandescent)</option>
+            <option value="0.98">0.98 &mdash; Tres bon (moteur VFD moderne)</option>
+            <option value="0.95">0.95 &mdash; Bon (moteur avec correction)</option>
+            <option value="0.90" selected>0.90 &mdash; Typique industriel</option>
+            <option value="0.85">0.85 &mdash; Moteur standard</option>
+            <option value="0.80">0.80 &mdash; Moteur ancien / charge mixte</option>
+            <option value="0.75">0.75 &mdash; Charge inductive importante</option>
+            <option value="0.70">0.70 &mdash; Moteur a vide / fluorescent ancien</option>
+            <option value="custom">Personnalise...</option>
+          </select>
+        </div>
+        <div class="form-group" id="fpCustomGroup" style="display:none;">
+          <label>Cos &phi; personnalise (0.01 &ndash; 1.00)</label>
+          <input type="number" id="fpCustom" value="0.90" min="0.01" max="1.00" step="0.01" />
+        </div>
+      </div>
+
+      <div class="section-label">Conducteur</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Materiau</label>
+          <select id="materiau">
+            <option value="cu">Cuivre (Cu)</option>
+            <option value="al">Aluminium (Al)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type d'isolant</label>
+          <select id="isolant">
+            <option value="rw90">RW90 / THHN (90°C)</option>
+            <option value="rw75">RW75 / TW75 (75°C)</option>
+            <option value="rw60">TW60 (60°C)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mode de pose</label>
+          <select id="modepose">
+            <option value="conduit" selected>Conduit / Tuyau</option>
+            <option value="cable">Cable NMD / BX (air libre)</option>
+            <option value="direct">Enfoui directement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nombre de conducteurs actifs</label>
+          <select id="nbConducteurs">
+            <option value="1">1-2 conducteurs actifs</option>
+            <option value="3" selected>3 conducteurs actifs</option>
+            <option value="4">4-5 conducteurs actifs</option>
+            <option value="6">6-7 conducteurs actifs</option>
+            <option value="8">8-9 conducteurs actifs</option>
+            <option value="10">10-14 conducteurs actifs</option>
+            <option value="15">15-20 conducteurs actifs</option>
+            <option value="21">21-30 conducteurs actifs</option>
+            <option value="31">31-40 conducteurs actifs</option>
+            <option value="41">41+ conducteurs actifs</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Environnement et longueur</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Temperature ambiante (°C)</label>
+          <input type="number" id="tempAmb" value="30" min="-10" max="80" />
+        </div>
+        <div class="form-group">
+          <label>Longueur du circuit</label>
+          <div class="input-with-unit">
+            <input type="number" id="longueur" value="30" min="0.1" step="0.1" oninput="majConverti('longueur','longueurUnite','longueurConverti')" />
+            <div class="unite-toggle">
+              <button type="button" class="unite-btn active" id="btn_longueur_m"  onclick="setUnite('longueur','longueurUnite','longueurConverti','m')">m</button>
+              <button type="button" class="unite-btn"        id="btn_longueur_pi" onclick="setUnite('longueur','longueurUnite','longueurConverti','pi')">pi</button>
+            </div>
+          </div>
+          <input type="hidden" id="longueurUnite" value="m" />
+          <div class="longueur-converti" id="longueurConverti"></div>
+        </div>
+        <div class="form-group">
+          <label>Chute de tension max admissible</label>
+          <select id="chuteMax">
+            <option value="3" selected>3% (circuits de derivation)</option>
+            <option value="5">5% (total alimentation)</option>
+            <option value="2">2% (equipements sensibles)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 4px;">
+        <button class="btn-calc" onclick="calculer()">Calculer le calibre</button>
+        <button class="btn-reset" onclick="resetForm()">Reinitialiser</button>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="resultSection">
+      <div class="card">
+        <div class="card-title"><span>&#10003;</span> Resultats du calcul</div>
+
+        <div class="result-grid" id="resultGrid"></div>
+
+        <div id="resultDetail" style="margin-top: 16px;"></div>
+
+        <div id="resultNotes" class="notes-box" style="margin-top: 16px;"></div>
+      </div>
+    </div>
+
+  </div><!-- end tab calcul -->
+
+
+  <!-- ============================================================ -->
+  <!-- TAB: TABLES D'AMPACITE                                       -->
+  <!-- ============================================================ -->
+  <div id="tab-ampacite" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span>&#128200;</span> Table 2 - Ampacite des conducteurs (CCQ - Code canadien de l'electricite)</div>
+      <div class="info-banner">
+        Ampacites basees sur une temperature ambiante de 30°C, pose en conduit/tuyau, 3 conducteurs actifs.
+        Appliquer les facteurs de correction pour conditions differentes (voir onglet Facteurs de correction).
+      </div>
+
+      <div class="section-label">Cuivre (Cu)</div>
+      <div class="table-wrapper">
+        <table id="tableCuivre"></table>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px;">Aluminium (Al)</div>
+      <div class="table-wrapper">
+        <table id="tableAluminium"></table>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================ -->
+  <!-- TAB: FACTEURS DE CORRECTION                                  -->
+  <!-- ============================================================ -->
+  <div id="tab-correction" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span>&#128295;</span> Facteurs de correction - Code canadien de l'electricite</div>
+
+      <div class="corr-grid">
+        <div>
+          <div class="section-label">Facteur de temperature ambiante</div>
+          <div class="table-wrapper">
+            <table id="tableTemp"></table>
+          </div>
+        </div>
+        <div>
+          <div class="section-label">Facteur de groupement (nb conducteurs actifs)</div>
+          <div class="table-wrapper">
+            <table id="tableGroupement"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px;">Capacite de courant minimale selon les fusibles / disjoncteurs</div>
+      <div class="table-wrapper">
+        <table id="tableProtection"></table>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================ -->
+  <!-- TAB: CHUTE DE TENSION                                        -->
+  <!-- ============================================================ -->
+  <div id="tab-chute" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span>&#9889;</span> Calculateur de chute de tension</div>
+      <div class="info-banner">
+        Le CCQ recommande une chute de tension maximale de 3% pour les circuits de derivation
+        et 5% pour la totalite de l'installation (article 8-102).
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Calibre du conducteur</label>
+          <select id="ct_calibre">
+            <option value="2.08">14 AWG</option>
+            <option value="3.31">12 AWG</option>
+            <option value="5.26">10 AWG</option>
+            <option value="8.37">8 AWG</option>
+            <option value="13.3">6 AWG</option>
+            <option value="21.1">4 AWG</option>
+            <option value="26.7">3 AWG</option>
+            <option value="33.6">2 AWG</option>
+            <option value="42.4">1 AWG</option>
+            <option value="53.5">1/0 AWG</option>
+            <option value="67.4">2/0 AWG</option>
+            <option value="85.0">3/0 AWG</option>
+            <option value="107.2">4/0 AWG</option>
+            <option value="126.7">250 kcmil</option>
+            <option value="152.0">300 kcmil</option>
+            <option value="177.4">350 kcmil</option>
+            <option value="202.7">400 kcmil</option>
+            <option value="253.4">500 kcmil</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Materiau</label>
+          <select id="ct_mat">
+            <option value="cu">Cuivre</option>
+            <option value="al">Aluminium</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Courant (A)</label>
+          <input type="number" id="ct_courant" value="20" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Longueur</label>
+          <div class="input-with-unit">
+            <input type="number" id="ct_longueur" value="30" min="0.1" step="0.1" oninput="majConverti('ct_longueur','ct_longueurUnite','ct_longueurConverti')" />
+            <div class="unite-toggle">
+              <button type="button" class="unite-btn active" id="btn_ct_longueur_m"  onclick="setUnite('ct_longueur','ct_longueurUnite','ct_longueurConverti','m')">m</button>
+              <button type="button" class="unite-btn"        id="btn_ct_longueur_pi" onclick="setUnite('ct_longueur','ct_longueurUnite','ct_longueurConverti','pi')">pi</button>
+            </div>
+          </div>
+          <input type="hidden" id="ct_longueurUnite" value="m" />
+          <div class="longueur-converti" id="ct_longueurConverti"></div>
+        </div>
+        <div class="form-group">
+          <label>Tension (V)</label>
+          <input type="number" id="ct_tension" value="240" min="1" />
+        </div>
+        <div class="form-group">
+          <label>Systeme</label>
+          <select id="ct_systeme">
+            <option value="mono">Monophase</option>
+            <option value="tri">Triphase</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-calc" style="margin-top: 16px;" onclick="calcChuteTension()">Calculer</button>
+
+      <div id="ctResult" style="margin-top: 20px; display:none;">
+        <div class="result-grid" id="ctResultGrid"></div>
+      </div>
+
+      <div class="section-label" style="margin-top: 28px;">Resistivite des conducteurs (a 20°C)</div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Materiau</th><th>Resistivite (ohm·mm²/m)</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>Cuivre</td><td>0.01724</td><td>Valeur standard CEC</td></tr>
+            <tr><td>Aluminium</td><td>0.02825</td><td>Valeur standard CEC</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================ -->
+  <!-- TAB: REFERENCE                                               -->
+  <!-- ============================================================ -->
+  <div id="tab-info" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span>&#128214;</span> Reference - Code de construction du Quebec (CCQ-V)</div>
+
+      <div class="info-banner">
+        Le Quebec adopte le Code canadien de l'electricite (CCE), 1ere partie, avec des
+        amendements provinciaux. Ce document presente les regles principales de calcul.
+      </div>
+
+      <div class="section-label">Articles pertinents</div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Article CCE</th><th>Sujet</th><th>Resume</th></tr></thead>
+          <tbody>
+            <tr><td>4-004</td><td>Courant admissible</td><td>Ampacite des conducteurs, tables d'ampacite</td></tr>
+            <tr><td>4-006</td><td>Facteur de correction de temperature</td><td>Correction selon temperature ambiante</td></tr>
+            <tr><td>4-022</td><td>Groupement de conducteurs</td><td>Reduction d'ampacite si &gt;3 conducteurs actifs en conduit</td></tr>
+            <tr><td>8-104</td><td>Protection contre la surcharge</td><td>Calibre de protection en fonction du conducteur</td></tr>
+            <tr><td>8-102</td><td>Chute de tension</td><td>Max 3% derivation, 5% total</td></tr>
+            <tr><td>14-100</td><td>Couleur des conducteurs</td><td>Noir=phase, Blanc/Gris=neutre, Vert=terre</td></tr>
+            <tr><td>12-100</td><td>Conducteurs dans un conduit</td><td>Nombre max de conducteurs par conduit</td></tr>
+            <tr><td>4-034</td><td>Charges continues</td><td>Facteur 125% pour charges continues (&ge;3h)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px;">Couleur des conducteurs (CCE, article 4-034 / 14-100)</div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Conducteur</th><th>Couleur obligatoire</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>Phase A (120/240V)</td><td>Noir</td><td>Standard</td></tr>
+            <tr><td>Phase B (240V mono)</td><td>Rouge</td><td>Standard</td></tr>
+            <tr><td>Phase A (208/600V 3Ø)</td><td>Brun</td><td>Systeme triphase</td></tr>
+            <tr><td>Phase B (208/600V 3Ø)</td><td>Orange</td><td>Systeme triphase</td></tr>
+            <tr><td>Phase C (208/600V 3Ø)</td><td>Jaune</td><td>Systeme triphase</td></tr>
+            <tr><td>Neutre (mise a la terre)</td><td>Blanc ou Gris</td><td>Conducteur de mise a la terre</td></tr>
+            <tr><td>Conducteur de terre</td><td>Vert ou vert/jaune</td><td>Non porteur de courant</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px;">Calibres minimaux CCE</div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Application</th><th>Calibre minimal</th><th>Reference</th></tr></thead>
+          <tbody>
+            <tr><td>Circuit de derivation general (cuivre)</td><td>14 AWG</td><td>Art. 14-100</td></tr>
+            <tr><td>Circuit de derivation (aluminium)</td><td>12 AWG</td><td>Art. 14-100</td></tr>
+            <tr><td>Conducteur de mise a la terre</td><td>Voir tableau selon calibre du circuit</td><td>Art. 10-814</td></tr>
+            <tr><td>Conducteur de neutre</td><td>Egal au phase (sauf exceptions)</td><td>Art. 4-022</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px;">Equivalences AWG / mm²</div>
+      <div class="table-wrapper">
+        <table id="tableEquiv"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- TAB: CONNECTEUR                                              -->
+  <!-- ============================================================ -->
+  <div id="tab-connecteur" class="tab-content">
+
+    <div class="print-header">Connecteurs ABB Star Teck / AMC / Iberville CITEK &mdash; Plages de diametre &amp; Prix</div>
+    <div class="print-date" id="printDate"></div>
+
+    <div class="card">
+      <div class="card-title"><span>&#128268;</span> Connecteurs ABB Star Teck / AMC - Plages de diametre</div>
+
+      <div class="info-banner">
+        Source : ABB Electrification Canada - Catalogue Star Teck / AMC (ELIP_Star_Teck_AMC_4441).
+        Les diametres indiques correspondent au diametre exterieur sur gaine ou sur armure du cable.
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <button onclick="exportConnecteurPDF()" style="
+          padding:10px 22px;
+          background:linear-gradient(135deg,var(--vert) 0%,#239a5e 100%);
+          color:var(--blanc);border:none;border-radius:8px;
+          font-size:.92rem;font-weight:700;cursor:pointer;
+          box-shadow:0 3px 10px rgba(26,122,74,.3);
+          display:inline-flex;align-items:center;gap:8px;">
+          &#128196; Exporter en PDF
+        </button>
+      </div>
+
+      <!-- ── FORMULAIRE AJOUT MANUEL ── -->
+      <div style="margin-bottom:20px;">
+        <button onclick="toggleFormAjout()" id="btnToggleForm" style="
+          padding:10px 22px;background:linear-gradient(135deg,var(--bleu) 0%,var(--bleu2) 100%);
+          color:var(--blanc);border:none;border-radius:8px;font-size:.92rem;font-weight:700;
+          cursor:pointer;box-shadow:0 3px 10px rgba(13,59,110,.3);display:inline-flex;align-items:center;gap:8px;">
+          &#43; Ajouter un connecteur manuellement
+        </button>
+      </div>
+
+      <div id="formAjoutConnecteur" style="display:none;background:var(--gris1);border:1.5px solid var(--gris2);
+           border-radius:10px;padding:20px 24px;margin-bottom:20px;">
+        <div style="font-weight:700;color:var(--bleu);margin-bottom:16px;font-size:1rem;">Nouveau connecteur</div>
+        <div class="form-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+
+          <div class="form-group">
+            <label>Serie</label>
+            <select id="fa-serie" onchange="updateFaTableLabel()">
+              <option value="tableAMC">AMC</option>
+              <option value="tableST">ST - Star Teck</option>
+              <option value="tableCITEK" selected>CITEK - Iberville</option>
+              <option value="tableCustom">Personnalise</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>N&deg; de modele</label>
+            <input type="text" id="fa-modele" placeholder="ex. CITEK-50-066">
+          </div>
+
+          <div class="form-group">
+            <label>Hub NPT</label>
+            <select id="fa-hub">
+              <option>1/2"</option>
+              <option>3/4"</option>
+              <option>1"</option>
+              <option>1-1/4"</option>
+              <option>1-1/2"</option>
+              <option>2"</option>
+              <option>2-1/2"</option>
+              <option>3"</option>
+              <option>3-1/2"</option>
+              <option>4"</option>
+              <option value="custom">Autre...</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="fa-hub-custom-group" style="display:none;">
+            <label>Hub (autre)</label>
+            <input type="text" id="fa-hub-custom" placeholder="ex. 5&quot;">
+          </div>
+
+          <div class="form-group">
+            <label>Diam. min (po)</label>
+            <input type="number" id="fa-dmin-po" step="0.001" min="0" placeholder="0.000" oninput="autoConvertMm()">
+          </div>
+
+          <div class="form-group">
+            <label>Diam. max (po)</label>
+            <input type="number" id="fa-dmax-po" step="0.001" min="0" placeholder="0.000" oninput="autoConvertMm()">
+          </div>
+
+          <div class="form-group">
+            <label>Diam. min (mm)</label>
+            <input type="number" id="fa-dmin-mm" step="0.1" min="0" placeholder="auto">
+          </div>
+
+          <div class="form-group">
+            <label>Diam. max (mm)</label>
+            <input type="number" id="fa-dmax-mm" step="0.1" min="0" placeholder="auto">
+          </div>
+
+          <div class="form-group">
+            <label>Materiau</label>
+            <input type="text" id="fa-materiau" placeholder="ex. Aluminium zingue">
+          </div>
+
+          <div class="form-group">
+            <label>Prix / unite ($)</label>
+            <input type="number" id="fa-prix-u" step="0.01" min="0" placeholder="0.00">
+          </div>
+
+          <div class="form-group">
+            <label>Prix / boite ($)</label>
+            <input type="number" id="fa-prix-b" step="0.01" min="0" placeholder="0.00">
+          </div>
+
+          <div class="form-group">
+            <label>Quantite</label>
+            <input type="number" id="fa-qty" step="1" min="0" placeholder="0">
+          </div>
+
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button onclick="ajouterConnecteur()" style="
+            padding:10px 24px;background:linear-gradient(135deg,var(--vert) 0%,#239a5e 100%);
+            color:var(--blanc);border:none;border-radius:8px;font-size:.92rem;font-weight:700;cursor:pointer;">
+            &#10003; Ajouter
+          </button>
+          <button onclick="resetFormAjout()" style="
+            padding:10px 18px;background:var(--gris2);color:#555;border:none;
+            border-radius:8px;font-size:.9rem;cursor:pointer;">
+            Effacer
+          </button>
+          <span id="fa-msg" style="font-size:.85rem;color:var(--vert);font-weight:600;"></span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <input type="text" id="filterConnecteur" placeholder="Filtrer par modele ou taille de hub..." oninput="filterConnecteurs()"
+          style="padding:9px 14px;border:1.5px solid var(--gris3);border-radius:7px;font-size:.92rem;
+                 background:var(--gris1);width:100%;max-width:420px;outline:none;" />
+      </div>
+
+      <!-- AMC Series -->
+      <div class="section-label">Serie AMC - Raccords pour cables armes / MC (non-gaines, aluminium)</div>
+      <div class="table-wrapper">
+        <table id="tableAMC">
+          <thead>
+            <tr>
+              <th>N&deg; de modele</th>
+              <th>Hub NPT</th>
+              <th>Plage de diametre (po)</th>
+              <th>Plage de diametre (mm)</th>
+              <th>Materiau</th>
+              <th class="col-prix">Prix / unite ($)</th>
+              <th class="col-prix">Prix / boite ($)</th>
+              <th class="col-qty">Quantite</th>
+              <th class="col-prix">Total ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>AMC-0501</td><td>1/2"</td><td>0.440 - 0.660</td><td>11.2 - 16.8</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-0751</td><td>3/4"</td><td>0.580 - 0.860</td><td>14.7 - 21.8</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-1001</td><td>1"</td><td>0.760 - 1.120</td><td>19.3 - 28.4</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-1501</td><td>1-1/2"</td><td>1.310 - 1.610</td><td>33.3 - 40.9</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-2001</td><td>2"</td><td>1.560 - 2.005</td><td>39.6 - 50.9</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-2501</td><td>2-1/2"</td><td>1.915 - 2.470</td><td>48.6 - 62.7</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-3001</td><td>3"</td><td>2.340 - 3.020</td><td>59.4 - 76.7</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-3501</td><td>3-1/2"</td><td>2.920 - 3.500</td><td>74.2 - 88.9</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>AMC-4001</td><td>4"</td><td>3.485 - 4.020</td><td>88.5 - 102.1</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ST Series -->
+      <div class="section-label" style="margin-top:28px;">Serie ST - Star Teck raccords pour cables Teck / ACWU gaines (aluminium)</div>
+      <div class="table-wrapper">
+        <table id="tableST">
+          <thead>
+            <tr>
+              <th>N&deg; de modele</th>
+              <th>Hub NPT</th>
+              <th>Plage de diametre (po)</th>
+              <th>Plage de diametre (mm)</th>
+              <th>Materiau</th>
+              <th class="col-prix">Prix / unite ($)</th>
+              <th class="col-prix">Prix / boite ($)</th>
+              <th class="col-qty">Quantite</th>
+              <th class="col-prix">Total ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>ST050-462</td><td>1/2"</td><td>0.525 - 0.650</td><td>13.3 - 16.5</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST050-464</td><td>1/2"</td><td>0.600 - 0.760</td><td>15.2 - 19.3</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST050-465</td><td>1/2"</td><td>0.725 - 0.885</td><td>18.4 - 22.5</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST050-466</td><td>1/2"</td><td>0.825 - 0.985</td><td>20.9 - 25.0</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST075-468</td><td>3/4"</td><td>1.025 - 1.205</td><td>26.0 - 30.6</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST100-469</td><td>1"</td><td>1.187 - 1.375</td><td>30.1 - 34.9</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST125-470</td><td>1-1/4"</td><td>1.350 - 1.625</td><td>34.3 - 41.3</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST125-471</td><td>1-1/4"</td><td>1.600 - 1.875</td><td>40.6 - 47.6</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST150-472</td><td>1-1/2"</td><td>1.700 - 1.965</td><td>43.2 - 49.9</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST150-473</td><td>1-1/2"</td><td>1.900 - 2.187</td><td>48.3 - 55.5</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST200-474</td><td>2"</td><td>2.100 - 2.375</td><td>53.3 - 60.3</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST200-551</td><td>2"</td><td>1.900 - 2.187</td><td>48.3 - 55.5</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST250-478</td><td>2-1/2"</td><td>2.580 - 2.840</td><td>65.5 - 72.1</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST300-479</td><td>3"</td><td>2.790 - 3.060</td><td>70.9 - 77.7</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST300-481</td><td>3"</td><td>3.210 - 3.480</td><td>81.5 - 88.4</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST350-482</td><td>3-1/2"</td><td>3.420 - 3.690</td><td>86.9 - 93.7</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST350-483</td><td>3-1/2"</td><td>3.610 - 3.870</td><td>91.7 - 98.3</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST400-484</td><td>4"</td><td>3.810 - 4.030</td><td>96.8 - 102.4</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST400-485</td><td>4"</td><td>3.965 - 4.185</td><td>100.7 - 106.3</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>ST400-486</td><td>4"</td><td>4.120 - 4.340</td><td>104.6 - 110.2</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CITEK Series -->
+      <div class="section-label" style="margin-top:28px;">Serie CITEK - Iberville TEK (aluminium zingue, usage commercial/industriel)</div>
+      <div class="table-wrapper">
+        <table id="tableCITEK">
+          <thead>
+            <tr>
+              <th>N&deg; de modele</th>
+              <th>Hub NPT</th>
+              <th>Plage de diametre (po)</th>
+              <th>Plage de diametre (mm)</th>
+              <th>Materiau</th>
+              <th class="col-prix">Prix / unite ($)</th>
+              <th class="col-prix">Prix / boite ($)</th>
+              <th class="col-qty">Quantite</th>
+              <th class="col-prix">Total ($)</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCitek">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Personnalisée -->
+      <!-- CI22 Series -->
+      <div class="section-label" style="margin-top:28px;">Serie CI22 - Iberville Steel City (connecteurs pour cable AC90/BX arme)</div>
+      <div class="table-wrapper">
+        <table id="tableCI22">
+          <thead>
+            <tr>
+              <th>N&deg; de modele</th>
+              <th>Hub NPT</th>
+              <th>Plage de diametre (po)</th>
+              <th>Plage de diametre (mm)</th>
+              <th>Materiau</th>
+              <th class="col-prix">Prix / unite ($)</th>
+              <th class="col-prix">Prix / boite ($)</th>
+              <th class="col-qty">Quantite</th>
+              <th class="col-prix">Total ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>CI2210</td><td>3/8"</td><td>0.400 - 0.620</td><td>10.2 - 15.7</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2211</td><td>1/2"</td><td>0.650 - 0.970</td><td>16.5 - 24.6</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2214</td><td>3/4"</td><td>0.770 - 1.120</td><td>19.6 - 28.4</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2216</td><td>1"</td><td>1.060 - 1.400</td><td>26.9 - 35.6</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2218</td><td>1-1/4"</td><td>1.340 - 1.650</td><td>34.0 - 41.9</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2234</td><td>1-1/2"</td><td>1.700 - 2.150</td><td>43.2 - 54.6</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2236</td><td>2"</td><td>1.510 - 2.470</td><td>38.4 - 62.7</td><td>Alliage zinc</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2238</td><td>2-1/2"</td><td>2.500 - 3.080</td><td>63.5 - 78.2</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+            <tr><td>CI2240</td><td>3"</td><td>2.950 - 3.550</td><td>74.9 - 90.2</td><td>Aluminium</td><td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromPrix(this)"></td><td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcTotalFromBoite(this)"></td><td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" oninput="calcTotal(this)"></td><td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="sectionCustom" style="display:none;margin-top:28px;">
+        <div class="section-label">Connecteurs personnalises (ajoutes manuellement)</div>
+        <div class="table-wrapper">
+          <table id="tableCustom">
+            <thead>
+              <tr>
+                <th>N&deg; de modele</th>
+                <th>Hub NPT</th>
+                <th>Plage de diametre (po)</th>
+                <th>Plage de diametre (mm)</th>
+                <th>Materiau</th>
+                <th class="col-prix">Prix / unite ($)</th>
+                <th class="col-prix">Prix / boite ($)</th>
+                <th class="col-qty">Quantite</th>
+                <th class="col-prix">Total ($)</th>
+                <th style="text-align:center;">Supprimer</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;font-size:.8rem;color:#777;">
+        * Serie AMC/ST : Suffixe "S" = acier zingue | Suffixe "SS" = inox 316 (1/2" a 2") | Suffixe "PVC" = revetement anticorrosion<br>
+        * Serie CITEK : Suffixe "-S" = acier | Fabrication : Saint-Jean-sur-Richelieu, QC | Marque Iberville (sous-marque ABB)
+      </div>
+
+      <!-- ── RECAPITULATIF TAXES ── -->
+      <div class="no-print" style="margin-top:28px;background:linear-gradient(135deg,var(--bleu) 0%,var(--bleu2) 100%);
+                  border-radius:12px;padding:22px 28px;color:var(--blanc);">
+        <div style="font-size:1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+          &#128181; Recapitulatif &mdash; Taxes Quebec
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+          <div style="background:rgba(255,255,255,.12);border-radius:8px;padding:14px 18px;">
+            <div style="font-size:.75rem;opacity:.75;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;">Sous-total (avant taxes)</div>
+            <div id="tax-soustotal" style="font-size:1.25rem;font-weight:700;">0.00 $</div>
+          </div>
+          <div style="background:rgba(255,255,255,.12);border-radius:8px;padding:14px 18px;">
+            <div style="font-size:.75rem;opacity:.75;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;">TPS federale (5 %)</div>
+            <div id="tax-tps" style="font-size:1.25rem;font-weight:700;">0.00 $</div>
+          </div>
+          <div style="background:rgba(255,255,255,.12);border-radius:8px;padding:14px 18px;">
+            <div style="font-size:.75rem;opacity:.75;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;">TVQ provinciale (9.975 %)</div>
+            <div id="tax-tvq" style="font-size:1.25rem;font-weight:700;">0.00 $</div>
+          </div>
+          <div style="background:var(--accent);border-radius:8px;padding:14px 18px;">
+            <div style="font-size:.75rem;opacity:.85;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;color:#3a2000;">Total avec taxes (14.975 %)</div>
+            <div id="tax-total" style="font-size:1.4rem;font-weight:700;color:#1a1000;">0.00 $</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:.75rem;opacity:.65;">
+          Taux en vigueur au Quebec : TPS 5 % (federale) + TVQ 9.975 % (provinciale) = 14.975 % combine.
+          Source : Revenu Quebec &amp; Agence du revenu du Canada (taux inchanges depuis 2013).
+          La TVQ est calculee sur le prix avant TPS.
+        </div>
+      </div>
+
+      <!-- Recapitulatif imprimable (visible seulement a l'impression) -->
+      <div class="tax-recap-print">
+        <table style="width:260px;margin-left:auto;">
+          <tr><td style="font-weight:600;">Sous-total</td><td style="text-align:right;" id="p-soustotal">0.00 $</td></tr>
+          <tr><td>TPS federale (5 %)</td><td style="text-align:right;" id="p-tps">0.00 $</td></tr>
+          <tr><td>TVQ provinciale (9.975 %)</td><td style="text-align:right;" id="p-tvq">0.00 $</td></tr>
+          <tr style="font-weight:700;font-size:9pt;border-top:1.5px solid #0d3b6e;">
+            <td>Total TTC</td><td style="text-align:right;" id="p-total">0.00 $</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Application de reference - Code de construction du Quebec, Chapitre V - Electricite |
+  Base sur le Code canadien de l'electricite (CCE), 1re partie |
+  Toujours valider avec un electricien licencie
+</footer>
+
+<script>
+// ================================================================
+//  DONNEES DE BASE
+// ================================================================
+
+// Calibres AWG/kcmil
+const CALIBRES = [
+  { nom:'14 AWG', section:2.08,   diam:'1.63 mm' },
+  { nom:'12 AWG', section:3.31,   diam:'2.05 mm' },
+  { nom:'10 AWG', section:5.26,   diam:'2.59 mm' },
+  { nom:'8 AWG',  section:8.37,   diam:'3.26 mm' },
+  { nom:'6 AWG',  section:13.3,   diam:'4.11 mm' },
+  { nom:'4 AWG',  section:21.1,   diam:'5.19 mm' },
+  { nom:'3 AWG',  section:26.7,   diam:'5.83 mm' },
+  { nom:'2 AWG',  section:33.6,   diam:'6.54 mm' },
+  { nom:'1 AWG',  section:42.4,   diam:'7.35 mm' },
+  { nom:'1/0',    section:53.5,   diam:'8.25 mm' },
+  { nom:'2/0',    section:67.4,   diam:'9.27 mm' },
+  { nom:'3/0',    section:85.0,   diam:'10.4 mm' },
+  { nom:'4/0',    section:107.2,  diam:'11.7 mm' },
+  { nom:'250 kcmil', section:126.7, diam:'12.7 mm' },
+  { nom:'300 kcmil', section:152.0, diam:'13.9 mm' },
+  { nom:'350 kcmil', section:177.4, diam:'15.0 mm' },
+  { nom:'400 kcmil', section:202.7, diam:'16.0 mm' },
+  { nom:'500 kcmil', section:253.4, diam:'17.9 mm' },
+  { nom:'600 kcmil', section:304.0, diam:'19.6 mm' },
+  { nom:'750 kcmil', section:380.0, diam:'21.9 mm' },
+];
+
+// Table 2 CCE - Ampacite en conduit, 3 conducteurs actifs, 30°C ambiant
+// [calibre_index] : { cu60, cu75, cu90, al75, al90 }
+const AMPACITE = [
+//          cu60  cu75  cu90  al75  al90
+/* 14AWG */ [15,   15,   20,   null, null],
+/* 12AWG */ [20,   20,   25,   15,   20  ],
+/* 10AWG */ [30,   30,   35,   25,   30  ],
+/* 8AWG  */ [40,   40,   45,   30,   40  ],
+/* 6AWG  */ [55,   55,   65,   40,   50  ],
+/* 4AWG  */ [70,   70,   85,   55,   65  ],
+/* 3AWG  */ [85,   85,   100,  65,   75  ],
+/* 2AWG  */ [95,   95,   115,  75,   90  ],
+/* 1AWG  */ [110,  110,  130,  85,   100 ],
+/* 1/0   */ [125,  130,  150,  100,  120 ],
+/* 2/0   */ [145,  150,  175,  115,  135 ],
+/* 3/0   */ [165,  175,  200,  130,  155 ],
+/* 4/0   */ [195,  200,  230,  155,  180 ],
+/* 250   */ [215,  215,  255,  170,  205 ],
+/* 300   */ [240,  240,  285,  190,  230 ],
+/* 350   */ [260,  260,  310,  210,  250 ],
+/* 400   */ [280,  280,  335,  225,  270 ],
+/* 500   */ [320,  320,  380,  260,  310 ],
+/* 600   */ [355,  355,  420,  285,  340 ],
+/* 750   */ [400,  400,  475,  320,  385 ],
+];
+
+// Facteurs de correction de temperature (Table D3 CCE)
+const CORR_TEMP = {
+  60: [
+    { min:-10, max:10,   f:1.29 },
+    { min:11,  max:15,   f:1.22 },
+    { min:16,  max:20,   f:1.15 },
+    { min:21,  max:25,   f:1.08 },
+    { min:26,  max:30,   f:1.00 },
+    { min:31,  max:35,   f:0.91 },
+    { min:36,  max:40,   f:0.82 },
+    { min:41,  max:45,   f:0.71 },
+    { min:46,  max:50,   f:0.58 },
+    { min:51,  max:60,   f:0.41 },
+  ],
+  75: [
+    { min:-10, max:10,   f:1.20 },
+    { min:11,  max:15,   f:1.15 },
+    { min:16,  max:20,   f:1.11 },
+    { min:21,  max:25,   f:1.05 },
+    { min:26,  max:30,   f:1.00 },
+    { min:31,  max:35,   f:0.94 },
+    { min:36,  max:40,   f:0.88 },
+    { min:41,  max:45,   f:0.82 },
+    { min:46,  max:50,   f:0.75 },
+    { min:51,  max:60,   f:0.58 },
+    { min:61,  max:70,   f:0.33 },
+  ],
+  90: [
+    { min:-10, max:10,   f:1.15 },
+    { min:11,  max:15,   f:1.12 },
+    { min:16,  max:20,   f:1.08 },
+    { min:21,  max:25,   f:1.04 },
+    { min:26,  max:30,   f:1.00 },
+    { min:31,  max:35,   f:0.96 },
+    { min:36,  max:40,   f:0.91 },
+    { min:41,  max:45,   f:0.87 },
+    { min:46,  max:50,   f:0.82 },
+    { min:51,  max:60,   f:0.71 },
+    { min:61,  max:70,   f:0.58 },
+    { min:71,  max:80,   f:0.41 },
+  ],
+};
+
+// Facteurs de groupement (Table D4 CCE)
+const CORR_GROUPEMENT = [
+  { nb:'1-2',   f:1.00 },
+  { nb:'3',     f:1.00 },
+  { nb:'4-5',   f:0.80 },
+  { nb:'6-7',   f:0.70 },
+  { nb:'8-9',   f:0.70 },
+  { nb:'10-14', f:0.50 },
+  { nb:'15-20', f:0.45 },
+  { nb:'21-30', f:0.40 },
+  { nb:'31-40', f:0.35 },
+  { nb:'41+',   f:0.35 },
+];
+
+// ================================================================
+//  FACTEUR DE PUISSANCE
+// ================================================================
+
+function toggleChargeCustom() {
+  const val = document.getElementById('typeCharge').value;
+  document.getElementById('chargeCustomGroup').style.display = val === 'custom' ? '' : 'none';
+}
+
+function getFacteurCharge() {
+  const sel = document.getElementById('typeCharge').value;
+  if (sel === 'custom') {
+    const v = parseFloat(document.getElementById('chargeCustom').value);
+    return (!isNaN(v) && v >= 1.0 && v <= 2.0) ? v : 1.0;
+  }
+  return parseFloat(sel);
+}
+
+function toggleFpCustom() {
+  const val = document.getElementById('fpSelect').value;
+  document.getElementById('fpCustomGroup').style.display = val === 'custom' ? '' : 'none';
+}
+
+function getFp() {
+  const sel = document.getElementById('fpSelect').value;
+  if (sel === 'custom') {
+    const v = parseFloat(document.getElementById('fpCustom').value);
+    return (!isNaN(v) && v > 0 && v <= 1) ? v : 1.0;
+  }
+  return parseFloat(sel);
+}
+
+// ================================================================
+//  GESTION DES UNITES DE LONGUEUR
+// ================================================================
+
+const PI_TO_M = 0.3048;  // 1 pied = 0.3048 m
+
+function getLongueurEnMetres(inputId, uniteId) {
+  const val   = parseFloat(document.getElementById(inputId).value) || 0;
+  const unite = document.getElementById(uniteId).value;
+  return unite === 'pi' ? val * PI_TO_M : val;
+}
+
+function majConverti(inputId, uniteId, convertiId) {
+  const val   = parseFloat(document.getElementById(inputId).value);
+  const unite = document.getElementById(uniteId).value;
+  const el    = document.getElementById(convertiId);
+  if (isNaN(val) || val <= 0) { el.textContent = ''; return; }
+  if (unite === 'm') {
+    el.textContent = '= ' + (val / PI_TO_M).toFixed(1) + ' pi';
+  } else {
+    el.textContent = '= ' + (val * PI_TO_M).toFixed(2) + ' m';
+  }
+}
+
+function setUnite(inputId, uniteId, convertiId, nouvelleUnite) {
+  const ancienneUnite = document.getElementById(uniteId).value;
+  if (ancienneUnite === nouvelleUnite) return;
+
+  // Convertir la valeur affichee
+  const val = parseFloat(document.getElementById(inputId).value);
+  if (!isNaN(val) && val > 0) {
+    let nouvelleVal;
+    if (nouvelleUnite === 'pi') {
+      nouvelleVal = val / PI_TO_M; // m -> pi
+    } else {
+      nouvelleVal = val * PI_TO_M; // pi -> m
+    }
+    document.getElementById(inputId).value = parseFloat(nouvelleVal.toFixed(2));
+  }
+
+  // Mettre a jour l'unite cachee
+  document.getElementById(uniteId).value = nouvelleUnite;
+
+  // Mettre a jour les boutons actifs
+  const prefix = inputId === 'longueur' ? 'btn_longueur' : 'btn_ct_longueur';
+  document.getElementById(prefix + '_m').classList.toggle('active',  nouvelleUnite === 'm');
+  document.getElementById(prefix + '_pi').classList.toggle('active', nouvelleUnite === 'pi');
+
+  // Rafraichir la valeur convertie
+  majConverti(inputId, uniteId, convertiId);
+}
+
+function getCorrTemp(tempC, ratingC) {
+  const tbl = CORR_TEMP[ratingC] || CORR_TEMP[90];
+  for (const row of tbl) {
+    if (tempC >= row.min && tempC <= row.max) return row.f;
+  }
+  return 1.0;
+}
+
+function getCorrGroupement(nbStr) {
+  const map = {'1':1.0,'3':1.0,'4':0.80,'6':0.70,'8':0.70,'10':0.50,'15':0.45,'21':0.40,'31':0.35,'41':0.35};
+  return map[nbStr] ?? 1.0;
+}
+
+function getRating(isolant) {
+  if (isolant === 'rw90') return 90;
+  if (isolant === 'rw75') return 75;
+  return 60;
+}
+
+function getAmpCol(materiau, isolant) {
+  const r = getRating(isolant);
+  if (materiau === 'cu') {
+    return r === 90 ? 2 : r === 75 ? 1 : 0;
+  } else {
+    return r === 90 ? 4 : 3;
+  }
+}
+
+function getBaseAmpacite(idx, col) {
+  const v = AMPACITE[idx][col];
+  return v ?? null;
+}
+
+// ================================================================
+//  CALCUL PRINCIPAL
+// ================================================================
+
+function calculer() {
+  const courant     = parseFloat(document.getElementById('courant').value);
+  const tension     = parseFloat(document.getElementById('tension').value);
+  const systeme     = document.getElementById('systeme').value;
+  const typeCharge  = document.getElementById('typeCharge').value; // valeur brute pour affichage
+  const materiau    = document.getElementById('materiau').value;
+  const isolant     = document.getElementById('isolant').value;
+  const modepose    = document.getElementById('modepose').value;
+  const nbCond      = document.getElementById('nbConducteurs').value;
+  const tempAmb     = parseFloat(document.getElementById('tempAmb').value);
+  const longueur    = getLongueurEnMetres('longueur', 'longueurUnite');
+  const longueurAff = parseFloat(document.getElementById('longueur').value);
+  const longueurUnite = document.getElementById('longueurUnite').value;
+  const chuteMax    = parseFloat(document.getElementById('chuteMax').value);
+
+  // Facteur de puissance : le courant apparent = courant actif / cos phi
+  const fp = getFp();
+  const courantApparent = courant / fp;
+
+  // Facteur de charge (type de charge)
+  const facteurCharge = getFacteurCharge();
+  const courantDesign = courantApparent * facteurCharge;
+
+  // Facteurs de correction
+  const rating = getRating(isolant);
+  const fTemp  = getCorrTemp(tempAmb, rating);
+  const fGroup = getCorrGroupement(nbCond);
+  // Mode pose : cable en air libre +25% par rapport conduit (approx)
+  const fPose  = modepose === 'cable' ? 1.0 : modepose === 'direct' ? 1.05 : 1.0;
+
+  const facteurTotal = fTemp * fGroup;
+
+  // Courant effectif requis (tenir compte des corrections)
+  const courantEffectif = courantDesign / facteurTotal;
+
+  const col = getAmpCol(materiau, isolant);
+
+  // Trouver le calibre minimal pour l'ampacite
+  let idxAmpacite = -1;
+  for (let i = 0; i < AMPACITE.length; i++) {
+    const amp = getBaseAmpacite(i, col);
+    if (amp === null) continue;
+    if (amp >= courantEffectif) {
+      idxAmpacite = i;
+      break;
+    }
+  }
+
+  // Calcul de chute de tension pour chaque calibre >= idxAmpacite
+  const rho = materiau === 'cu' ? 0.01724 : 0.02825; // ohm.mm²/m
+  const factK = systeme === 'tri' ? Math.sqrt(3) : 2.0; // 2 pour aller-retour mono
+
+  let idxChute = -1;
+  for (let i = 0; i < CALIBRES.length; i++) {
+    const sec = CALIBRES[i].section;
+    const vd  = (factK * rho * longueur * courantApparent) / sec;
+    const vdPct = (vd / tension) * 100;
+    if (vdPct <= chuteMax) {
+      idxChute = i;
+      break;
+    }
+  }
+
+  // Calibre final = le plus grand des deux criteres
+  const idxFinal = Math.max(idxAmpacite, idxChute);
+
+  // Calculer la chute de tension avec le calibre final
+  let vdFinal = null, vdPctFinal = null;
+  if (idxFinal >= 0) {
+    const sec = CALIBRES[idxFinal].section;
+    vdFinal    = (factK * rho * longueur * courantApparent) / sec;
+    vdPctFinal = (vdFinal / tension) * 100;
+  }
+
+  // ─── AFFICHAGE ───
+  document.getElementById('resultSection').style.display = 'block';
+  document.getElementById('resultSection').scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+  const grid = document.getElementById('resultGrid');
+  grid.innerHTML = '';
+
+  function addBox(label, value, sub, cls='') {
+    const div = document.createElement('div');
+    div.className = 'result-box ' + cls;
+    div.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div>`;
+    grid.appendChild(div);
+  }
+
+  if (idxFinal < 0) {
+    addBox('Calibre recommande', 'N/D', 'Hors table', 'error');
+  } else {
+    const calibre = CALIBRES[idxFinal];
+    const ampBase = getBaseAmpacite(idxFinal, col);
+    const ampCorr = ampBase ? (ampBase * facteurTotal).toFixed(1) : 'N/D';
+    addBox('Calibre recommande', calibre.nom, `${calibre.section} mm²`, 'ok');
+    addBox('Ampacite corrigee', ampCorr + ' A', `Base: ${ampBase} A`);
+    addBox('Courant apparent', courantApparent.toFixed(2) + ' A', `Cos\u03C6=${fp.toFixed(2)} \u2192 ${courant} A / ${fp.toFixed(2)}`);
+    addBox('Courant de conception', courantDesign.toFixed(1) + ' A', `Apparent \xD7 ${facteurCharge.toFixed(2)} (facteur charge)`);
+    const vdCls = vdPctFinal > chuteMax ? 'error' : vdPctFinal > chuteMax * 0.8 ? 'warn' : 'ok';
+    addBox('Chute de tension', vdPctFinal ? vdPctFinal.toFixed(2) + '%' : 'N/D', vdFinal ? `${vdFinal.toFixed(2)} V` : '', vdCls);
+    const longueurSub = longueurUnite === 'pi'
+      ? `${longueurAff} pi (${longueur.toFixed(1)} m)`
+      : `${longueurAff} m (${(longueurAff / PI_TO_M).toFixed(1)} pi)`;
+    addBox('Longueur du circuit', longueurAff + ' ' + longueurUnite, longueurSub);
+    addBox('Facteur temperature', (fTemp * 100).toFixed(0) + '%', `${tempAmb}°C ambiant`);
+    addBox('Facteur groupement', (fGroup * 100).toFixed(0) + '%', `${nbCond} conducteurs actifs`);
+  }
+
+  // Detail des criteres
+  const detail = document.getElementById('resultDetail');
+  if (idxFinal >= 0) {
+    const critAmp   = idxAmpacite >= 0 ? CALIBRES[idxAmpacite].nom : 'Hors table';
+    const critChute = idxChute >= 0    ? CALIBRES[idxChute].nom    : 'N/A';
+    const factor    = idxFinal === idxAmpacite ? 'ampacite' :
+                      idxFinal === idxChute    ? 'chute de tension' : 'les deux criteres';
+
+    detail.innerHTML = `
+      <div style="font-size:.88rem; color:#444; line-height:1.7;">
+        <strong>Critere limitant :</strong>
+        <span class="badge badge-blue">${factor}</span><br>
+        Calibre ampacite seule : <strong>${critAmp}</strong> |
+        Calibre chute de tension : <strong>${critChute}</strong>
+      </div>`;
+  } else {
+    detail.innerHTML = '';
+  }
+
+  // Notes
+  const notes = document.getElementById('resultNotes');
+  const notesList = [];
+  if (idxFinal >= 0) {
+    notesList.push(`Ce resultat est base sur les Tables 2 et D3/D4 du Code canadien de l'electricite.`);
+    if (fp < 1.0)
+      notesList.push(`Facteur de puissance ${fp.toFixed(2)} : courant actif ${courant} A converti en courant apparent ${courantApparent.toFixed(2)} A pour le dimensionnement.`);
+    if (facteurCharge > 1.0)
+      notesList.push(`Facteur de charge x${facteurCharge.toFixed(2)} applique : courant de conception = ${courantApparent.toFixed(2)} A &times; ${facteurCharge.toFixed(2)} = ${courantDesign.toFixed(2)} A.${facteurCharge === 1.25 ? ' (Art. 8-104 CCE &mdash; charge continue &ge;3h)' : ''}`);
+    if (fTemp < 1.0)
+      notesList.push(`Temperature ambiante ${tempAmb}°C : facteur de correction applique (${(fTemp*100).toFixed(0)}%).`);
+    if (fGroup < 1.0)
+      notesList.push(`Groupement de conducteurs : facteur de reduction applique (${(fGroup*100).toFixed(0)}%).`);
+    if (materiau === 'al')
+      notesList.push(`Aluminium : calibre minimal 12 AWG. Utiliser des raccords certifies Al (marque AL/CU).`);
+    notesList.push(`Verifier le calibre du dispositif de protection (fusible/disjoncteur) selon l'article 8-104.`);
+    notesList.push(`Toujours faire valider le calcul par un electricien licencie (maitre electricien).`);
+  }
+  notes.innerHTML = `<strong>Notes importantes :</strong><ul>${notesList.map(n=>`<li>${n}</li>`).join('')}</ul>`;
+}
+
+function resetForm() {
+  document.getElementById('courant').value     = '20';
+  document.getElementById('tension').value     = '240';
+  document.getElementById('systeme').value     = 'mono';
+  document.getElementById('typeCharge').value   = '1.00';
+  document.getElementById('chargeCustomGroup').style.display = 'none';
+  document.getElementById('chargeCustom').value = '1.25';
+  document.getElementById('fpSelect').value    = '0.90';
+  document.getElementById('fpCustomGroup').style.display = 'none';
+  document.getElementById('fpCustom').value    = '0.90';
+  document.getElementById('materiau').value    = 'cu';
+  document.getElementById('isolant').value     = 'rw90';
+  document.getElementById('modepose').value    = 'conduit';
+  document.getElementById('nbConducteurs').value = '3';
+  document.getElementById('tempAmb').value      = '30';
+  document.getElementById('longueur').value     = '30';
+  document.getElementById('longueurUnite').value = 'm';
+  document.getElementById('btn_longueur_m').classList.add('active');
+  document.getElementById('btn_longueur_pi').classList.remove('active');
+  document.getElementById('longueurConverti').textContent = '';
+  document.getElementById('chuteMax').value     = '3';
+  document.getElementById('resultSection').style.display = 'none';
+}
+
+// ================================================================
+//  CHUTE DE TENSION INDEPENDANTE
+// ================================================================
+
+function calcChuteTension() {
+  const section  = parseFloat(document.getElementById('ct_calibre').value);
+  const mat      = document.getElementById('ct_mat').value;
+  const courant  = parseFloat(document.getElementById('ct_courant').value);
+  const longueur = getLongueurEnMetres('ct_longueur', 'ct_longueurUnite');
+  const tension  = parseFloat(document.getElementById('ct_tension').value);
+  const systeme  = document.getElementById('ct_systeme').value;
+
+  const rho  = mat === 'cu' ? 0.01724 : 0.02825;
+  const factK = systeme === 'tri' ? Math.sqrt(3) : 2.0;
+  const vd    = (factK * rho * longueur * courant) / section;
+  const vdPct = (vd / tension) * 100;
+  const R     = (rho * longueur) / section;
+  const P     = courant * courant * R * (systeme === 'tri' ? 3 : 2);
+
+  document.getElementById('ctResult').style.display = 'block';
+  const grid = document.getElementById('ctResultGrid');
+  grid.innerHTML = '';
+
+  const cls = vdPct > 5 ? 'error' : vdPct > 3 ? 'warn' : 'ok';
+
+  function addBox(label, value, sub, c='') {
+    const div = document.createElement('div');
+    div.className = 'result-box ' + c;
+    div.innerHTML = `<div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div>`;
+    grid.appendChild(div);
+  }
+
+  addBox('Chute de tension', vdPct.toFixed(2) + '%', `${vd.toFixed(2)} V`, cls);
+  addBox('Resistance aller', R.toFixed(4) + ' ohm', 'par conducteur');
+  addBox('Pertes Joule', P.toFixed(1) + ' W', 'pour ce circuit');
+  addBox('Tension en bout', (tension - vd).toFixed(1) + ' V', `vs ${tension} V nominale`);
+
+  const label = vdPct > 5 ? 'NON CONFORME (>5%)' : vdPct > 3 ? 'ATTENTION (>3%)' : 'CONFORME (<=3%)';
+  const badgeCls = vdPct > 5 ? 'badge-red' : vdPct > 3 ? 'badge-yellow' : 'badge-green';
+  grid.insertAdjacentHTML('afterend', `<div style="margin-top:12px;font-size:.9rem;">
+    Conformite CCE Art. 8-102 : <span class="badge ${badgeCls}">${label}</span>
+  </div>`);
+}
+
+// ================================================================
+//  CONSTRUCTION DES TABLES
+// ================================================================
+
+function buildTableAmpacite(tableId, materiau) {
+  const table = document.getElementById(tableId);
+  const cols = materiau === 'cu'
+    ? ['60°C (TW60)', '75°C (RW75)', '90°C (RW90)']
+    : ['75°C (ACW75)', '90°C (RW90-Al)'];
+  const colIdx = materiau === 'cu' ? [0,1,2] : [3,4];
+
+  let html = `<thead><tr><th>Calibre</th><th>Section mm²</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  CALIBRES.forEach((c, i) => {
+    if (i >= AMPACITE.length) return;
+    const vals = colIdx.map(j => {
+      const v = AMPACITE[i][j];
+      return v !== null ? `<td>${v} A</td>` : '<td>-</td>';
+    });
+    if (materiau === 'al' && i === 0) return; // pas de 14AWG Al
+    html += `<tr><td>${c.nom}</td><td>${c.section}</td>${vals.join('')}</tr>`;
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function buildTableTemp() {
+  const table = document.getElementById('tableTemp');
+  const rows60  = CORR_TEMP[60];
+  const rows75  = CORR_TEMP[75];
+  const rows90  = CORR_TEMP[90];
+  const maxRows = Math.max(rows60.length, rows75.length, rows90.length);
+  let html = `<thead><tr><th>Temp. amb. (°C)</th><th>60°C</th><th>Temp. amb. (°C)</th><th>75°C</th><th>Temp. amb. (°C)</th><th>90°C</th></tr></thead><tbody>`;
+  for (let i = 0; i < maxRows; i++) {
+    const r60 = rows60[i], r75 = rows75[i], r90 = rows90[i];
+    html += `<tr>
+      <td>${r60 ? r60.min+' a '+r60.max : ''}</td><td>${r60 ? r60.f : ''}</td>
+      <td>${r75 ? r75.min+' a '+r75.max : ''}</td><td>${r75 ? r75.f : ''}</td>
+      <td>${r90 ? r90.min+' a '+r90.max : ''}</td><td>${r90 ? r90.f : ''}</td>
+    </tr>`;
+  }
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function buildTableGroupement() {
+  const table = document.getElementById('tableGroupement');
+  let html = `<thead><tr><th>Nb conducteurs actifs</th><th>Facteur de reduction</th><th>% d'ampacite</th></tr></thead><tbody>`;
+  CORR_GROUPEMENT.forEach(r => {
+    html += `<tr><td>${r.nb}</td><td>${r.f}</td><td>${(r.f*100).toFixed(0)}%</td></tr>`;
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function buildTableProtection() {
+  const table = document.getElementById('tableProtection');
+  const rows = [
+    ['14 AWG Cu', '15 A'],
+    ['12 AWG Cu', '20 A'],
+    ['10 AWG Cu', '30 A'],
+    ['8 AWG Cu',  '40 A'],
+    ['6 AWG Cu',  '60 A'],
+    ['4 AWG Cu',  '70 A'],
+    ['2 AWG Cu',  '100 A'],
+    ['1 AWG Cu',  '110 A'],
+    ['1/0 Cu',    '125 A'],
+    ['2/0 Cu',    '150 A'],
+    ['3/0 Cu',    '200 A'],
+    ['4/0 Cu',    '200 A'],
+    ['250 kcmil Cu', '250 A'],
+  ];
+  let html = `<thead><tr><th>Conducteur</th><th>Calibre max dispositif de protection</th></tr></thead><tbody>`;
+  rows.forEach(r => { html += `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`; });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function buildTableEquiv() {
+  const table = document.getElementById('tableEquiv');
+  let html = `<thead><tr><th>Calibre</th><th>Section (mm²)</th><th>Diametre approx.</th><th>Equiv. metrique CEI</th></tr></thead><tbody>`;
+  const metrique = ['1.5','2.5','4','6','10','16','25','35','50','70','95','120','150','185','240','300','400','500'];
+  const mIdx =     [0,     1,   2,  3,  4,   5,   6,   7,   8,   9,  10,  11,   -1,  12,  13,  14,  -1,  -1 ];
+  CALIBRES.forEach((c, i) => {
+    const m = mIdx[i] >= 0 ? metrique[mIdx[i]] + ' mm²' : '~';
+    html += `<tr><td>${c.nom}</td><td>${c.section}</td><td>${c.diam}</td><td>${m}</td></tr>`;
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+// ================================================================
+//  TABS
+// ================================================================
+
+// ── FORMULAIRE AJOUT CONNECTEUR ──
+function toggleFormAjout() {
+  const f = document.getElementById('formAjoutConnecteur');
+  const b = document.getElementById('btnToggleForm');
+  const visible = f.style.display !== 'none';
+  f.style.display = visible ? 'none' : 'block';
+  b.innerHTML = visible ? '&#43; Ajouter un connecteur manuellement' : '&#8722; Masquer le formulaire';
+}
+
+function updateFaTableLabel() {
+  // Afficher champ hub custom si nécessaire
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('fa-hub').addEventListener('change', function() {
+    document.getElementById('fa-hub-custom-group').style.display =
+      this.value === 'custom' ? 'flex' : 'none';
+  });
+});
+
+function autoConvertMm() {
+  const dminPo = parseFloat(document.getElementById('fa-dmin-po').value);
+  const dmaxPo = parseFloat(document.getElementById('fa-dmax-po').value);
+  if (!isNaN(dminPo)) document.getElementById('fa-dmin-mm').value = (dminPo * 25.4).toFixed(1);
+  if (!isNaN(dmaxPo)) document.getElementById('fa-dmax-mm').value = (dmaxPo * 25.4).toFixed(1);
+}
+
+function ajouterConnecteur() {
+  const modele  = document.getElementById('fa-modele').value.trim();
+  const hubSel  = document.getElementById('fa-hub').value;
+  const hub     = hubSel === 'custom' ? document.getElementById('fa-hub-custom').value.trim() : hubSel;
+  const dminPo  = document.getElementById('fa-dmin-po').value;
+  const dmaxPo  = document.getElementById('fa-dmax-po').value;
+  const dminMm  = document.getElementById('fa-dmin-mm').value;
+  const dmaxMm  = document.getElementById('fa-dmax-mm').value;
+  const mat     = document.getElementById('fa-materiau').value.trim() || 'Aluminium';
+  const prixU   = document.getElementById('fa-prix-u').value;
+  const prixB   = document.getElementById('fa-prix-b').value;
+  const qty     = document.getElementById('fa-qty').value;
+  const serie   = document.getElementById('fa-serie').value;
+  const msg     = document.getElementById('fa-msg');
+
+  if (!modele) { msg.style.color='var(--rouge)'; msg.textContent = 'Le N° de modele est requis.'; return; }
+  if (!hub)    { msg.style.color='var(--rouge)'; msg.textContent = 'Le Hub NPT est requis.'; return; }
+
+  const plagePoTxt = (dminPo && dmaxPo) ? dminPo + ' - ' + dmaxPo : '—';
+  const plageMmTxt = (dminMm && dmaxMm) ? dminMm + ' - ' + dmaxMm :
+                     (dminPo && dmaxPo)  ? (parseFloat(dminPo)*25.4).toFixed(1)+' - '+(parseFloat(dmaxPo)*25.4).toFixed(1) : '—';
+
+  const pu = parseFloat(prixU) || 0;
+  const q  = parseFloat(qty)   || 0;
+  const total = (pu && q) ? (pu * q).toFixed(2) + ' $' : '—';
+
+  const targetTable = document.getElementById(serie);
+  const isCustom    = serie === 'tableCustom';
+
+  const tr = document.createElement('tr');
+  tr.innerHTML =
+    '<td>' + modele + '</td>' +
+    '<td>' + hub + '</td>' +
+    '<td>' + plagePoTxt + '</td>' +
+    '<td>' + plageMmTxt + '</td>' +
+    '<td>' + mat + '</td>' +
+    '<td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" value="' + (prixU||'') + '" oninput="calcTotalFromPrix(this)"></td>' +
+    '<td class="col-prix"><input class="td-input" type="number" min="0" step="0.01" placeholder="0.00" value="' + (prixB||'') + '"></td>' +
+    '<td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" value="' + (qty||'') + '" oninput="calcTotal(this)"></td>' +
+    '<td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">' + total + '</td>' +
+    (isCustom ? '<td style="text-align:center;"><button onclick="this.closest(\'tr\').remove();updateCustomSection();" style="background:var(--rouge);color:#fff;border:none;border-radius:5px;padding:3px 9px;cursor:pointer;font-size:.8rem;">✕</button></td>' : '') +
+  '';
+
+  targetTable.querySelector('tbody').appendChild(tr);
+
+  if (isCustom) {
+    document.getElementById('sectionCustom').style.display = 'block';
+  }
+
+  msg.style.color = 'var(--vert)';
+  msg.textContent = '✓ ' + modele + ' ajoute avec succes !';
+  setTimeout(() => { msg.textContent = ''; }, 3000);
+  resetFormAjout();
+}
+
+function updateCustomSection() {
+  const tbody = document.querySelector('#tableCustom tbody');
+  if (tbody.rows.length === 0)
+    document.getElementById('sectionCustom').style.display = 'none';
+}
+
+function resetFormAjout() {
+  ['fa-modele','fa-dmin-po','fa-dmax-po','fa-dmin-mm','fa-dmax-mm',
+   'fa-materiau','fa-prix-u','fa-prix-b','fa-qty','fa-hub-custom'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('fa-hub').value = '1/2"';
+  document.getElementById('fa-hub-custom-group').style.display = 'none';
+}
+
+function exportConnecteurPDF() {
+  const TABLE_IDS = ['tableAMC', 'tableST', 'tableCITEK', 'tableCI22', 'tableCustom'];
+  const rowsHidden  = [];
+  const elemsHidden = [];
+
+  // 1. Masquer les lignes sans quantite
+  TABLE_IDS.forEach(id => {
+    const tbl = document.getElementById(id);
+    if (!tbl) return;
+    tbl.querySelectorAll('tbody tr').forEach(row => {
+      const qtyEl = row.querySelector('.qty');
+      const qty   = qtyEl ? parseFloat(qtyEl.value) || 0 : 0;
+      if (qty <= 0) {
+        row.dataset.printHidden = '1';
+        row.style.display = 'none';
+        rowsHidden.push(row);
+      }
+    });
+  });
+
+  // 2. Masquer le table-wrapper + son section-label si aucune ligne visible
+  TABLE_IDS.forEach(id => {
+    const tbl = document.getElementById(id);
+    if (!tbl) return;
+    const anyVisible = Array.from(tbl.querySelectorAll('tbody tr'))
+                            .some(r => !r.dataset.printHidden);
+    if (!anyVisible) {
+      // Cacher uniquement le wrapper de ce tableau
+      const wrapper = tbl.closest('.table-wrapper');
+      if (wrapper) { wrapper.style.display = 'none'; elemsHidden.push(wrapper); }
+      // Cacher aussi le section-label immediat qui precede le wrapper
+      let prev = wrapper ? wrapper.previousElementSibling : null;
+      while (prev && !prev.classList.contains('section-label')) {
+        prev = prev.previousElementSibling;
+      }
+      if (prev && prev.classList.contains('section-label')) {
+        prev.style.display = 'none'; elemsHidden.push(prev);
+      }
+    }
+  });
+
+  // 3. Recapitulatif imprimable
+  const fmt = v => (typeof v === 'number' ? v : parseFloat(v) || 0).toFixed(2) + ' $';
+  document.getElementById('p-soustotal').textContent = fmt(document.getElementById('tax-soustotal').textContent);
+  document.getElementById('p-tps').textContent       = fmt(document.getElementById('tax-tps').textContent);
+  document.getElementById('p-tvq').textContent       = fmt(document.getElementById('tax-tvq').textContent);
+  document.getElementById('p-total').textContent     = fmt(document.getElementById('tax-total').textContent);
+
+  // 4. Date d'impression
+  const now = new Date();
+  document.getElementById('printDate').textContent =
+    'Imprime le ' + now.toLocaleDateString('fr-CA') +
+    ' a ' + now.toLocaleTimeString('fr-CA', {hour:'2-digit', minute:'2-digit'});
+
+  // 5. Activer l'onglet connecteur pour l'impression
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('print-active'));
+  document.getElementById('tab-connecteur').classList.add('print-active');
+
+  // 6. Restaurer apres impression (onafterprint = apres fermeture de la boite de dialogue)
+  function restore() {
+    rowsHidden.forEach(r => { r.style.display = ''; delete r.dataset.printHidden; });
+    elemsHidden.forEach(e => e.style.display = '');
+    document.getElementById('tab-connecteur').classList.remove('print-active');
+    window.removeEventListener('afterprint', restore);
+  }
+  window.addEventListener('afterprint', restore);
+
+  window.print();
+}
+
+function getPrixEffectif(row) {
+  const pu = parseFloat(row.querySelector('.prix-unite').value) || 0;
+  const pb = parseFloat(row.querySelector('.prix-boite').value) || 0;
+  return pu > 0 ? pu : pb;  // priorite au prix unitaire, sinon prix boite
+}
+
+function updateRowTotal(row) {
+  const prix = getPrixEffectif(row);
+  const qty  = parseFloat(row.querySelector('.qty').value) || 0;
+  const cell = row.querySelector('.total-cell');
+  cell.textContent = (prix && qty) ? (prix * qty).toFixed(2) + ' $' : '—';
+  recalcTaxes();
+}
+
+function calcTotal(qtyInput) {
+  updateRowTotal(qtyInput.closest('tr'));
+}
+
+function calcTotalFromPrix(prixInput) {
+  updateRowTotal(prixInput.closest('tr'));
+}
+
+function calcTotalFromBoite(boiteInput) {
+  updateRowTotal(boiteInput.closest('tr'));
+}
+
+// ── CALCUL DES TAXES ──
+
+// 1. LA LOGIQUE PURE — prend la mémoire (panier) en entrée, retourne les mathématiques
+function calculerTaxesPanier(panier) {
+  let sousTotal = 0;
+
+  for (const modele in panier) {
+    const item = panier[modele];
+    const q = parseFloat(item.qty)  || 0;
+    const p = parseFloat(item.prixU) || parseFloat(item.prixB) || 0;
+    sousTotal += q * p;
+  }
+
+  const tps = sousTotal * 0.05;
+  const tvq = sousTotal * 0.09975;
+
+  return { sousTotal, tps, tvq, total: sousTotal + tps + tvq };
+}
+
+// 2. L'AFFICHAGE — ne fait aucun calcul, affiche uniquement ce qu'on lui passe
+function afficherTaxes(resultatsMath) {
+  const fmt = v => v.toFixed(2) + ' $';
+  const el  = id => document.getElementById(id);
+  if (!el('tax-soustotal')) return;
+
+  el('tax-soustotal').textContent = fmt(resultatsMath.sousTotal);
+  el('tax-tps').textContent       = fmt(resultatsMath.tps);
+  el('tax-tvq').textContent       = fmt(resultatsMath.tvq);
+  el('tax-total').textContent     = fmt(resultatsMath.total);
+}
+
+// 3. LE CHEF D'ORCHESTRE — lit le localStorage et appelle les deux fonctions ci-dessus
+function recalcTaxes() {
+  const memoireBrute = localStorage.getItem('panierConnecteursCitek');
+  const panier = memoireBrute ? JSON.parse(memoireBrute) : {};
+  const resultats = calculerTaxesPanier(panier);
+  afficherTaxes(resultats);
+}
+
+function filterConnecteurs() {
+  const val = document.getElementById('filterConnecteur').value.toLowerCase();
+  ['tableAMC', 'tableST', 'tableCITEK', 'tableCI22', 'tableCustom'].forEach(id => {
+    document.querySelectorAll('#' + id + ' tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+    });
+  });
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ================================================================
+//  BASE DE DONNÉES CITEK
+// ================================================================
+
+const baseDeDonneesCITEK = [
+  { modele: "CITEK-50-066",  hub: '1/2"',    plagePo: "0.500 - 0.660", plageMm: "12.7 - 16.8", materiau: "Aluminium zingué" },
+  { modele: "CITEK-50-079",  hub: '1/2"',    plagePo: "0.620 - 0.790", plageMm: "15.7 - 20.1", materiau: "Aluminium zingué" },
+  { modele: "CITEK-50-092",  hub: '1/2"',    plagePo: "0.750 - 0.920", plageMm: "19.1 - 23.4", materiau: "Aluminium zingué" },
+  { modele: "CITEK-75-105",  hub: '3/4"',    plagePo: "0.870 - 1.050", plageMm: "22.1 - 26.7", materiau: "Aluminium zingué" },
+  { modele: "CITEK-75-120",  hub: '3/4"',    plagePo: "1.020 - 1.200", plageMm: "25.9 - 30.5", materiau: "Aluminium zingué" },
+  { modele: "CITEK-100-137", hub: '1"',      plagePo: "1.180 - 1.370", plageMm: "30.0 - 34.8", materiau: "Aluminium zingué" },
+  { modele: "CITEK-125-157", hub: '1-1/4"',  plagePo: "1.350 - 1.570", plageMm: "34.3 - 39.9", materiau: "Aluminium zingué" },
+  { modele: "CITEK-125-176", hub: '1-1/4"',  plagePo: "1.540 - 1.760", plageMm: "39.1 - 44.7", materiau: "Aluminium zingué" },
+  { modele: "CITEK-150-198", hub: '1-1/2"',  plagePo: "1.730 - 1.980", plageMm: "43.9 - 50.3", materiau: "Aluminium zingué" },
+  { modele: "CITEK-200-220", hub: '2"',      plagePo: "1.960 - 2.200", plageMm: "49.8 - 55.9", materiau: "Aluminium zingué" },
+  { modele: "CITEK-200-241", hub: '2"',      plagePo: "2.180 - 2.410", plageMm: "55.4 - 61.2", materiau: "Aluminium zingué" },
+  { modele: "CITEK-200-262", hub: '2"',      plagePo: "2.390 - 2.620", plageMm: "60.7 - 66.5", materiau: "Aluminium zingué" },
+  { modele: "CITEK-250-284", hub: '2-1/2"',  plagePo: "2.600 - 2.840", plageMm: "66.0 - 72.1", materiau: "Aluminium zingué" },
+  { modele: "CITEK-300-306", hub: '3"',      plagePo: "2.820 - 3.060", plageMm: "71.6 - 77.7", materiau: "Aluminium zingué" },
+  { modele: "CITEK-300-328", hub: '3"',      plagePo: "3.060 - 3.280", plageMm: "77.7 - 83.3", materiau: "Aluminium zingué" },
+  { modele: "CITEK-300-350", hub: '3"',      plagePo: "3.260 - 3.500", plageMm: "82.8 - 88.9", materiau: "Aluminium zingué" },
+];
+
+function fetchConnecteursCitek() {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      resolve(baseDeDonneesCITEK);
+    }, 1500);
+  });
+}
+
+async function genererTableauCitek() {
+  const tbody = document.getElementById('tbodyCitek');
+
+  tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 30px; color: var(--bleu2); font-weight: bold;">Connexion à la base de données... ⏳</td></tr>`;
+
+  try {
+    const donnees = await fetchConnecteursCitek();
+    tbody.innerHTML = '';
+
+    // On lit la mémoire du navigateur. Si elle est vide, on crée un objet vide {}.
+    const memoireBrute = localStorage.getItem('panierConnecteursCitek');
+    const panierSauvegarde = memoireBrute ? JSON.parse(memoireBrute) : {};
+
+    donnees.forEach(connecteur => {
+      const tr = document.createElement('tr');
+
+      // On cherche si ce modèle spécifique était dans la sauvegarde
+      const dataPanier = panierSauvegarde[connecteur.modele] || { qty: '', prixU: '', prixB: '' };
+
+      // On injecte les "value" sauvegardées et on ajoute "sauvegarderPanierCitek()" aux événements "oninput"
+      tr.innerHTML = `
+        <td>${connecteur.modele}</td>
+        <td>${connecteur.hub}</td>
+        <td>${connecteur.plagePo}</td>
+        <td>${connecteur.plageMm}</td>
+        <td>${connecteur.materiau}</td>
+        <td class="col-prix"><input class="td-input prix-unite" type="number" min="0" step="0.01" placeholder="0.00" value="${dataPanier.prixU}" oninput="calcTotalFromPrix(this); sauvegarderPanierCitek();"></td>
+        <td class="col-prix"><input class="td-input prix-boite" type="number" min="0" step="0.01" placeholder="0.00" value="${dataPanier.prixB}" oninput="calcTotalFromBoite(this); sauvegarderPanierCitek();"></td>
+        <td class="col-qty"><input class="td-input qty" type="number" min="0" step="1" placeholder="0" value="${dataPanier.qty}" oninput="calcTotal(this); sauvegarderPanierCitek();"></td>
+        <td class="col-prix total-cell" style="font-weight:700;color:var(--vert);">—</td>
+      `;
+
+      tbody.appendChild(tr);
+
+      // Si on a restauré une quantité ou un prix, on force le calcul du total de la ligne
+      if (dataPanier.qty || dataPanier.prixU || dataPanier.prixB) {
+        calcTotal(tr.querySelector('.qty'));
+      }
+    });
+
+  } catch (erreur) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 20px; color: var(--rouge);">Erreur de communication.</td></tr>`;
+  }
+}
+
+// ================================================================
+//  PANIER CITEK — SAUVEGARDE / RESTAURATION (localStorage)
+// ================================================================
+
+function sauvegarderPanierCitek() {
+  const tbody = document.getElementById('tbodyCitek');
+  const lignes = tbody.querySelectorAll('tr');
+  let panier = {};
+
+  lignes.forEach(tr => {
+    const modele     = tr.cells[0]?.textContent;
+    const inputQty   = tr.querySelector('.qty');
+    const inputPrixU = tr.querySelector('.prix-unite');
+    const inputPrixB = tr.querySelector('.prix-boite');
+
+    if (modele && inputQty) {
+      const qty   = inputQty.value;
+      const prixU = inputPrixU.value;
+      const prixB = inputPrixB.value;
+
+      if (qty || prixU || prixB) {
+        panier[modele] = { qty, prixU, prixB };
+      }
+    }
+  });
+
+  localStorage.setItem('panierConnecteursCitek', JSON.stringify(panier));
+}
+
+function restaurerPanierCitek() {
+  const sauvegarde = localStorage.getItem('panierConnecteursCitek');
+  if (!sauvegarde) return;
+  const panier = JSON.parse(sauvegarde);
+
+  document.querySelectorAll('#tbodyCitek tr').forEach(tr => {
+    const modele = tr.cells[0]?.textContent;
+    if (modele && panier[modele]) {
+      const { qty, prixU, prixB } = panier[modele];
+      const inputQty   = tr.querySelector('.qty');
+      const inputPrixU = tr.querySelector('.prix-unite');
+      const inputPrixB = tr.querySelector('.prix-boite');
+      if (inputQty)   inputQty.value   = qty;
+      if (inputPrixU) inputPrixU.value = prixU;
+      if (inputPrixB) inputPrixB.value = prixB;
+      updateRowTotal(tr);
+    }
+  });
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+
+buildTableAmpacite('tableCuivre', 'cu');
+buildTableAmpacite('tableAluminium', 'al');
+buildTableTemp();
+buildTableGroupement();
+buildTableProtection();
+buildTableEquiv();
+genererTableauCitek();
+recalcTaxes();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(() => console.log('Service Worker installé, mode hors-ligne prêt !'))
+        .catch((erreur) => console.log('Erreur SW :', erreur));
+    });
+  }
+</script>
+</body>
+</html>
